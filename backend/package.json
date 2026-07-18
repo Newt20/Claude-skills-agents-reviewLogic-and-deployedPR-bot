@@ -1,0 +1,13 @@
+{
+  "name": "team-directory-api",
+  "version": "1.0.0",
+  "description": "Team Directory app — Node.js API with a JSON-file mock database",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test ."
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
