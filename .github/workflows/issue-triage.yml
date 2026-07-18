@@ -1,0 +1,41 @@
+# Issue triage bot — labels and prioritizes new issues.
+#
+# NOT ACTIVE YET: same deferred prerequisites as pr-review.yml (pushed repo
+# + ANTHROPIC_API_KEY secret).
+#
+# Automatic vs human-approved:
+# - AUTOMATIC: applying labels (bug/feature/question, priority:high|low)
+#   and posting one triage comment. Labels are cheap to undo.
+# - NEVER automatic: closing issues, assigning people, or changing code.
+#   The prompt forbids them and the permissions block does not grant
+#   contents:write, so code changes are impossible from this workflow.
+
+name: Issue Triage Bot
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Triage the issue
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Triage GitHub issue #${{ github.event.issue.number }}:
+            1. Read the issue title and body.
+            2. Apply exactly one type label (bug, feature, question) and one
+               priority label (priority:high, priority:low). High priority is
+               reserved for crashes, data loss, or security reports.
+            3. Post one short comment explaining the labels.
+            Do NOT close the issue, assign anyone, or modify code.
+          claude_args: "--max-turns 10"

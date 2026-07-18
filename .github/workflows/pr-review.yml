@@ -1,0 +1,43 @@
+# PR review bot — runs the .claude/skills/pr-review pipeline on every PR.
+#
+# NOT ACTIVE YET: requires (1) the repo to be pushed to GitHub and
+# (2) an ANTHROPIC_API_KEY added under Settings > Secrets and variables >
+# Actions. Both are deliberately deferred — running this costs money.
+#
+# Security notes:
+# - The API key is only ever referenced as a secret; it is never echoed.
+# - Permissions are the minimum needed to read code and post a review.
+# - `pull_request` from forks does not receive secrets, so the bot simply
+#   skips fork PRs rather than leaking anything.
+
+name: PR Review Bot
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # reviewers need the merge-base diff, not a shallow clone
+
+      - name: Run deterministic pipeline tests first
+        run: node --test bot/
+
+      - name: Run the review pipeline
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Use the pr-review skill to review this pull request
+            (base: ${{ github.event.pull_request.base.sha }},
+            head: ${{ github.event.pull_request.head.sha }}).
+            Post the merged review as a single PR comment.
+          claude_args: "--max-turns 30"
