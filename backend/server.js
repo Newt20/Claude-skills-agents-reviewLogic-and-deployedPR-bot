@@ -65,11 +65,6 @@ async function addMember(req, res) {
   try {
     const body = await getBody(req);
 
-    if (!body.name || !body.role || !body.department || !body.location || !body.joined_at) {
-      res.writeHead(400);
-      return res.end(JSON.stringify({ error: 'Missing required fields' }));
-    }
-
     const member = db.addMember(body);
 
     res.writeHead(201);
