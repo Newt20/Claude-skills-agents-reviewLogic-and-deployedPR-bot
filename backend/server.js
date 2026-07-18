@@ -1,6 +1,6 @@
 'use strict';
 
-// Team Directory server: serves the static frontend and a REST API
+// Team Directory server: serves the static frontend and a small REST API
 // for members, backed by the JSON-file mock database.
 
 const http = require('http');
