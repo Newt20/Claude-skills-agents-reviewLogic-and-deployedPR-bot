@@ -46,7 +46,7 @@ function save() {
 
 // Return all members sorted by joined_at, most recent first.
 function getMembers() {
-  return [...members].sort((a, b) => b.joined_at.localeCompare(a.joined_at));
+  return [...members].sort((a, b) => a.joined_at.localeCompare(b.joined_at));
 }
 
 // Insert a new member, assign it an id, and persist the list.
