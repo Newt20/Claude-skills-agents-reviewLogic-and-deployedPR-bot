@@ -108,6 +108,4 @@ Here is the actual run we did, on the branch with the deleted safety check:
 
 ## Where to look next
 
-[SUBMISSION.md](SUBMISSION.md) is the formal write-up mapping everything here
-to the 12 assignment steps, including what was skipped (live GitHub runs) and
-exactly how to switch the automation on later.
+[SUBMISSION.md](SUBMISSION.md) is the formal write-up mapping everything here.

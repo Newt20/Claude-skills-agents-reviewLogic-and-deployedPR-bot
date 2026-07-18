@@ -99,8 +99,5 @@ app/
 │   └── data/
 │       └── members.json # created at first run; the persisted data
 ├── frontend/
-│   └── index.html       # single-page UI (styles + scripts inline)
-├── tools/
-│   └── docgen.js        # documentation generator (node tools/docgen.js)
-└── docs/                # generated documentation (output of docgen)
+└──   └── index.html       # single-page UI (styles + scripts 
 ```
