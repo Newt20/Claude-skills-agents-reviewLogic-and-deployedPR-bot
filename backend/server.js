@@ -25,8 +25,73 @@ function getBody(req) {
   });
 }
 
+// ── Route handlers ────────────────────────────────────────────
+
+function serveFrontend(req, res) {
+  try {
+    const html = fs.readFileSync(FRONTEND_FILE);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html);
+  } catch (err) {
+    res.writeHead(500);
+    res.end(JSON.stringify({ error: 'Frontend not found', detail: err.message }));
+  }
+}
+
+function getHealth(req, res) {
+  res.writeHead(200);
+  res.end(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }));
+}
+
+function getVersion(req, res) {
+  res.writeHead(200);
+  res.end(JSON.stringify({ version: '1.0.0' }));
+}
+
+function listMembers(req, res) {
+  const t0 = Date.now();
+  const members = db.getMembers();
+  const ms = Date.now() - t0;
+
+  res.writeHead(200);
+  res.end(JSON.stringify({
+    source   : 'mock-db (JSON file)',
+    query_ms : ms,
+    members,
+  }));
+}
+
+async function addMember(req, res) {
+  try {
+    const body = await getBody(req);
+
+    if (!body.name || !body.role || !body.department || !body.location || !body.joined_at) {
+      res.writeHead(400);
+      return res.end(JSON.stringify({ error: 'Missing required fields' }));
+    }
+
+    const member = db.addMember(body);
+
+    res.writeHead(201);
+    res.end(JSON.stringify({ message: 'Member added successfully', member }));
+  } catch (err) {
+    console.error('[POST /api/members] Error:', err.message);
+    res.writeHead(400);
+    res.end(JSON.stringify({ error: 'Invalid request body', detail: err.message }));
+  }
+}
+
 // ── Request router ────────────────────────────────────────────
-// Route each request to the frontend page, an API endpoint, or 404.
+// Each route is "METHOD path"; anything not in the table is a 404.
+const routes = {
+  'GET /'            : serveFrontend,
+  'GET /index.html'  : serveFrontend,
+  'GET /api/health'  : getHealth,
+  'GET /api/version' : getVersion,
+  'GET /api/members' : listMembers,
+  'POST /api/members': addMember,
+};
+
 async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -39,68 +104,11 @@ async function handler(req, res) {
     return res.end();
   }
 
-  // ── Frontend ─────────────────────────────────────────────
-  if ((url === '/' || url === '/index.html') && req.method === 'GET') {
-    try {
-      const html = fs.readFileSync(FRONTEND_FILE);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(html);
-    } catch (err) {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ error: 'Frontend not found', detail: err.message }));
-    }
-  }
-
   res.setHeader('Content-Type', 'application/json');
 
-  // ── GET /api/health ──────────────────────────────────────
-  if (url === '/api/health' && req.method === 'GET') {
-    res.writeHead(200);
-    return res.end(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }));
-  }
+  const route = routes[`${req.method} ${url}`];
+  if (route) return route(req, res);
 
-  // ── GET /api/version ─────────────────────────────────────
-  if (url === '/api/version' && req.method === 'GET') {
-    res.writeHead(200);
-    return res.end(JSON.stringify({ version: '1.0.0' }));
-  }
-
-  // ── GET /api/members ─────────────────────────────────────
-  if (url === '/api/members' && req.method === 'GET') {
-    const t0 = Date.now();
-    const members = db.getMembers();
-    const ms = Date.now() - t0;
-
-    res.writeHead(200);
-    return res.end(JSON.stringify({
-      source   : 'mock-db (JSON file)',
-      query_ms : ms,
-      members,
-    }));
-  }
-
-  // ── POST /api/members (Add Member) ───────────────────────
-  if (url === '/api/members' && req.method === 'POST') {
-    try {
-      const body = await getBody(req);
-
-      if (!body.name || !body.role || !body.department || !body.location || !body.joined_at) {
-        res.writeHead(400);
-        return res.end(JSON.stringify({ error: 'Missing required fields' }));
-      }
-
-      const member = db.addMember(body);
-
-      res.writeHead(201);
-      return res.end(JSON.stringify({ message: 'Member added successfully', member }));
-    } catch (err) {
-      console.error('[POST /api/members] Error:', err.message);
-      res.writeHead(400);
-      return res.end(JSON.stringify({ error: 'Invalid request body', detail: err.message }));
-    }
-  }
-
-  // ── 404 ──────────────────────────────────────────────────
   res.writeHead(404);
   res.end(JSON.stringify({ error: 'Not found' }));
 }
